@@ -92,6 +92,43 @@ export function _merge(value1: unknown, value2: unknown): MergeDataset {
         return { value: nextValue };
       }
     }
+
+    // Return deeply merged set
+    if (value1 instanceof Set && value2 instanceof Set) {
+      if (value1.size === value2.size) {
+        const nextValue = new Set();
+        const iterator2 = value2.values();
+        for (const value of value1) {
+          const dataset = _merge(value, iterator2.next().value);
+          if (dataset.issue) {
+            return dataset;
+          }
+          nextValue.add(dataset.value);
+        }
+        return { value: nextValue };
+      }
+    }
+
+    // Return deeply merged map
+    if (value1 instanceof Map && value2 instanceof Map) {
+      if (value1.size === value2.size) {
+        const nextValue = new Map();
+        const iterator2 = value2.entries();
+        for (const [key, value] of value1) {
+          const [key2, value2] = iterator2.next().value;
+          const keyDataset = _merge(key, key2);
+          if (keyDataset.issue) {
+            return keyDataset;
+          }
+          const valueDataset = _merge(value, value2);
+          if (valueDataset.issue) {
+            return valueDataset;
+          }
+          nextValue.set(keyDataset.value, valueDataset.value);
+        }
+        return { value: nextValue };
+      }
+    }
   }
 
   // Otherwise, return that values can't be merged
